@@ -1,5 +1,14 @@
-from pydantic import BaseModel, Field
 from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+# Definició de les espècies permeses
+IrisSpecies = Literal[
+    "Iris-setosa",
+    "Iris-versicolor",
+    "Iris-virginica"
+]
 
 
 # Model base amb els camps comuns de les flors
@@ -29,11 +38,7 @@ class IrisBase(BaseModel):
         description="Petal width in centimeters"
     )
 
-    species: Literal[
-        "Iris-setosa",
-        "Iris-versicolor",
-        "Iris-virginica"
-    ]
+    species: IrisSpecies
 
 
 # Model per a la creació de noves flors

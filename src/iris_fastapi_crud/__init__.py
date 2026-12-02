@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from iris-fastapi-crud!")
+"""RESTful API for the Iris dataset."""

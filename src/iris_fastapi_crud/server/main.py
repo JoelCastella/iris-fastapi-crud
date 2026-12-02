@@ -1,12 +1,11 @@
-from fastapi import FastAPI, HTTPException, Query
-from typing import Literal
 import pandas as pd
+import uvicorn
 
-from iris_fastapi_crud.data_manager import prepare_dataset
-from iris_fastapi_crud.schemas import IrisCreate, IrisResponse
+from fastapi import FastAPI, HTTPException, Query
 
-#Variables globals
-global df, next_id
+from .data_manager import prepare_dataset
+from .schemas import IrisCreate, IrisResponse, IrisSpecies
+
 
 # Inicialització de l'aplicació
 app = FastAPI(
@@ -37,28 +36,21 @@ def root():
 # Endpoint per consultar les flors amb cerca, filtres i paginació
 @app.get("/elements", response_model=list[IrisResponse])
 def get_elements(
-
     search: str | None = Query(
         default=None,
         description="Search flowers by species name"
     ),
-
-    species: Literal[
-        "Iris-setosa",
-        "Iris-versicolor",
-        "Iris-virginica"
-    ] | None = Query(default=None),
-
+    species: IrisSpecies | None = Query(
+        default=None
+    ),
     min_sepal_length: float | None = Query(
         default=None,
         gt=0
     ),
-
     skip: int = Query(
         default=0,
         ge=0
     ),
-
     limit: int = Query(
         default=10,
         ge=1,
@@ -92,7 +84,7 @@ def get_elements(
         ]
 
     # Aplicació de la paginació
-    result = result.iloc[skip:skip+limit]
+    result = result.iloc[skip:skip + limit]
 
     # Conversió dels resultats a una llista de diccionaris
     return result.to_dict(orient="records")
@@ -149,32 +141,6 @@ def create_element(flower: IrisCreate):
     return new_flower
 
 
-# Endpoint per eliminar una flor per identificador
-@app.delete("/elements/{id}", status_code=200)
-def delete_element(id: int):
-
-    global df
-
-    # Cerca de la flor mitjançant l'identificador
-    result = df[df["id"] == id]
-
-    # Comprovació de l'existència de la flor
-    if result.empty:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Flower not found"
-        )
-
-    # Eliminació del registre i reconstrucció dels índexs
-    df = df[df["id"] != id].reset_index(drop=True)
-
-    # Confirmació de l'eliminació
-    return {
-        "message": "Flower deleted successfully",
-        "id": id
-    }
-
 # Endpoint per actualitzar una flor per identificador
 @app.put(
     "/elements/{id}",
@@ -207,3 +173,47 @@ def update_element(id: int, flower: IrisCreate):
 
     # Retorn de la flor actualitzada
     return updated_flower
+
+
+# Endpoint per eliminar una flor per identificador
+@app.delete("/elements/{id}", status_code=200)
+def delete_element(id: int):
+
+    global df
+
+    # Cerca de la flor mitjançant l'identificador
+    result = df[df["id"] == id]
+
+    # Comprovació de l'existència de la flor
+    if result.empty:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Flower not found"
+        )
+
+    # Eliminació del registre i reconstrucció dels índexs
+    df = df[df["id"] != id].reset_index(drop=True)
+
+    # Confirmació de l'eliminació
+    return {
+        "message": "Flower deleted successfully",
+        "id": id
+    }
+
+
+# Funció principal per iniciar el servidor
+def main() -> None:
+    """Start the Iris Dataset API server."""
+
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=8000
+    )
+
+
+# Punt d'entrada del programa
+if __name__ == "__main__":
+
+    main()

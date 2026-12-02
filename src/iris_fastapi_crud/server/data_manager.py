@@ -1,9 +1,10 @@
 from pathlib import Path
+
 import pandas as pd
 
 
 # Rutes del projecte
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 DATASET_PATH = BASE_DIR / "dataset" / "Iris.csv"
 
 
