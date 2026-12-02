@@ -1,0 +1,23 @@
+[project]
+name = "iris-fastapi-crud"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "JoelCastella", email = "146188443+JoelCastella@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.165.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "pydantic>=2.14.4",
+    "requests>=2.34.2",
+]
+
+[project.scripts]
+iris-fastapi-crud = "iris_fastapi_crud:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
