@@ -66,6 +66,66 @@ def get_all_elements() -> list[dict]:
     return elements
 
 
+# Funció per netejar les dades rebudes de l'API
+def clean_dataset(df: pd.DataFrame) -> pd.DataFrame:
+
+    # Còpia del DataFrame original
+    result = df.copy()
+
+    # Nombre de registres abans de la neteja
+    initial_records = len(result)
+
+    # Eliminació dels registres amb valors nuls
+    result = result.dropna()
+
+    # Eliminació dels identificadors duplicats
+    result = result.drop_duplicates(subset=["id"])
+
+    # Reconstrucció dels índexs
+    result = result.reset_index(drop=True)
+
+    # Nombre de registres després de la neteja
+    final_records = len(result)
+
+    print(f"Initial records: {initial_records}")
+    print(f"Cleaned records: {final_records}")
+    print(f"Removed records: {initial_records - final_records}")
+
+    return result
+
+
+# Funció per obtenir les estadístiques generals
+def calculate_statistics(df: pd.DataFrame) -> pd.DataFrame:
+
+    # Selecció de les columnes numèriques d'interès
+    measurement_columns = [
+        "sepal_length_cm",
+        "sepal_width_cm",
+        "petal_length_cm",
+        "petal_width_cm"
+    ]
+
+    # Càlcul de les estadístiques
+    statistics = df[measurement_columns].describe()
+
+    return statistics
+
+# Funció per calcular les mesures mitjanes per espècie
+def calculate_species_statistics(df: pd.DataFrame) -> pd.DataFrame:
+
+    # Selecció de les columnes que volem analitzar
+    measurement_columns = [
+        "sepal_length_cm",
+        "sepal_width_cm",
+        "petal_length_cm",
+        "petal_width_cm"
+    ]
+
+    # Agrupació per espècie i càlcul de les mitjanes
+    statistics = df.groupby("species")[measurement_columns].mean()
+
+    return statistics
+
 # Execució principal del client
 if __name__ == "__main__":
 
@@ -74,23 +134,41 @@ if __name__ == "__main__":
         # Obtenció de la informació de l'API
         info = get_api_info()
 
-        print("API information:")
+        print("\nAPI information:")
         print(info["message"])
         print(f"Total records: {info['total_records']}")
 
         # Descàrrega de tots els registres
         elements = get_all_elements()
 
-        print(f"Total downloaded records: {len(elements)}")
+        print(f"\nTotal downloaded records: {len(elements)}")
 
         # Conversió dels registres a DataFrame
         df = pd.DataFrame(elements)
 
-        print("First five records:")
+        # Neteja del conjunt de dades
+        print("\nDataset cleaning:")
+        df = clean_dataset(df)
+
+        # Visualització dels primers registres
+        print("\nFirst five records:")
         print(df.head())
 
-        print("Dataset dimensions:")
+        # Dimensions del conjunt de dades
+        print("\nDataset dimensions:")
         print(df.shape)
+
+        # Càlcul de les estadístiques generals
+        statistics = calculate_statistics(df)
+
+        print("\nGeneral statistics:")
+        print(statistics)
+
+        # Càlcul de les estadístiques per espècie
+        species_statistics = calculate_species_statistics(df)
+
+        print("\nStatistics by species:")
+        print(species_statistics)
 
     except requests.RequestException as error:
 
