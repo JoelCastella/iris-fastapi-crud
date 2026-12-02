@@ -1,9 +1,12 @@
 from fastapi import FastAPI, HTTPException, Query
 from typing import Literal
+import pandas as pd
 
 from iris_fastapi_crud.data_manager import prepare_dataset
 from iris_fastapi_crud.schemas import IrisCreate, IrisResponse
 
+#Variables globals
+global df, next_id
 
 # Inicialització de l'aplicació
 app = FastAPI(
@@ -15,6 +18,9 @@ app = FastAPI(
 
 # Càrrega i preparació del conjunt de dades
 df = prepare_dataset()
+
+# Inicialització del següent identificador disponible
+next_id = int(df["id"].max()) + 1
 
 
 # Endpoint principal de l'API
@@ -109,3 +115,62 @@ def get_element(id: int):
 
     # Conversió del registre a diccionari
     return result.iloc[0].to_dict()
+
+
+# Endpoint per crear una nova flor
+@app.post(
+    "/elements",
+    response_model=IrisResponse,
+    status_code=201
+)
+def create_element(flower: IrisCreate):
+
+    global df, next_id
+
+    # Conversió de les dades rebudes a diccionari
+    new_flower = flower.model_dump()
+
+    # Assignació de l'identificador
+    new_flower["id"] = next_id
+
+    # Conversió del nou registre a DataFrame
+    new_row = pd.DataFrame([new_flower])
+
+    # Incorporació del nou registre al conjunt de dades
+    df = pd.concat(
+        [df, new_row],
+        ignore_index=True
+    )
+
+    # Increment del següent identificador
+    next_id += 1
+
+    # Retorn de la flor creada
+    return new_flower
+
+
+# Endpoint per eliminar una flor per identificador
+@app.delete("/elements/{id}", status_code=200)
+def delete_element(id: int):
+
+    global df
+
+    # Cerca de la flor mitjançant l'identificador
+    result = df[df["id"] == id]
+
+    # Comprovació de l'existència de la flor
+    if result.empty:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Flower not found"
+        )
+
+    # Eliminació del registre i reconstrucció dels índexs
+    df = df[df["id"] != id].reset_index(drop=True)
+
+    # Confirmació de l'eliminació
+    return {
+        "message": "Flower deleted successfully",
+        "id": id
+    }
