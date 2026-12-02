@@ -10,6 +10,11 @@ BASE_URL = "http://127.0.0.1:8000"
 TIMEOUT = 10
 PAGE_SIZE = 25
 
+# Configuració de les rutes de sortida
+BASE_DIR = Path(__file__).resolve().parent
+OUTPUT_DIR = BASE_DIR / "output"
+DASHBOARD_PATH = OUTPUT_DIR / "dashboard.png"
+
 
 # Funció per obtenir informació general de l'API
 def get_api_info() -> dict:
@@ -126,6 +131,64 @@ def calculate_species_statistics(df: pd.DataFrame) -> pd.DataFrame:
 
     return statistics
 
+# Funció per generar el dashboard del conjunt de dades
+def generate_dashboard(
+    df: pd.DataFrame,
+    species_statistics: pd.DataFrame
+) -> None:
+
+    # Creació del directori de sortida
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Creació de la figura amb dos gràfics
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+    # Títol general del dashboard
+    fig.suptitle("Iris Dataset Analysis", fontsize=18)
+
+    # GRÀFIC 1: Comparació de les mesures mitjanes
+    species_statistics.plot(
+        kind="bar",
+        ax=axes[0],
+        rot=0
+    )
+
+    axes[0].set_title("Average Measurements by Species")
+    axes[0].set_xlabel("Species")
+    axes[0].set_ylabel("Measurement (cm)")
+    axes[0].legend(title="Measurements")
+    axes[0].grid(axis="y", alpha=0.3)
+
+    # GRÀFIC 2: Relació entre les mesures dels pètals
+    for species, group in df.groupby("species"):
+
+        axes[1].scatter(
+            group["petal_length_cm"],
+            group["petal_width_cm"],
+            label=species,
+            alpha=0.7
+        )
+
+    axes[1].set_title("Petal Length vs Petal Width")
+    axes[1].set_xlabel("Petal length (cm)")
+    axes[1].set_ylabel("Petal width (cm)")
+    axes[1].legend(title="Species")
+    axes[1].grid(alpha=0.3)
+
+    # Ajustament de la distribució dels gràfics
+    fig.tight_layout()
+
+    # Exportació del dashboard
+    fig.savefig(DASHBOARD_PATH, dpi=300)
+
+    print(f"\nDashboard saved to: {DASHBOARD_PATH}")
+
+    # Visualització del dashboard
+    plt.show()
+
+    # Alliberament dels recursos
+    plt.close(fig)
+
 # Execució principal del client
 if __name__ == "__main__":
 
@@ -169,6 +232,9 @@ if __name__ == "__main__":
 
         print("\nStatistics by species:")
         print(species_statistics)
+
+        # Generació del dashboard
+        generate_dashboard(df, species_statistics)
 
     except requests.RequestException as error:
 
