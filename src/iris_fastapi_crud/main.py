@@ -174,3 +174,36 @@ def delete_element(id: int):
         "message": "Flower deleted successfully",
         "id": id
     }
+
+# Endpoint per actualitzar una flor per identificador
+@app.put(
+    "/elements/{id}",
+    response_model=IrisResponse,
+    status_code=200
+)
+def update_element(id: int, flower: IrisCreate):
+
+    # Cerca de la flor mitjançant l'identificador
+    result = df[df["id"] == id]
+
+    # Comprovació de l'existència de la flor
+    if result.empty:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Flower not found"
+        )
+
+    # Conversió de les noves dades a diccionari
+    updated_flower = flower.model_dump()
+
+    # Actualització dels camps de la flor
+    for column, value in updated_flower.items():
+
+        df.loc[df["id"] == id, column] = value
+
+    # Incorporació de l'identificador a la resposta
+    updated_flower["id"] = id
+
+    # Retorn de la flor actualitzada
+    return updated_flower
